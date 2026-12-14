@@ -3,10 +3,10 @@
 > **Claude Code–style chat for your models — local first, cloud ready.**
 > An Electron desktop client for **Ollama** and OpenAI-compatible APIs, featuring an autonomous coding agent that reads/edits files, runs background commands, searches the web, and tracks todos—paired with a matching terminal REPL.
 
-![version](https://shields.io)
-![license](https://shields.io)
-![tests](https://shields.io)
-![electron](https://shields.io)
+![version](https://img.shields.io/badge/version-3.2.0-blue)
+![license](https://img.shields.io/badge/license-MIT-green)
+![tests](https://img.shields.io/badge/regression%20checks-2366-brightgreen)
+![electron](https://img.shields.io/badge/electron-44-47848F)
 
 <!-- TODO: Replace with a screenshot or GIF of the Graphite or Singularity theme in action -->
 <!-- ![CODEZY Desktop Preview](docs/preview.png) -->
@@ -23,8 +23,11 @@
 - [Terminal Companion (CLI)](#terminal-companion-cli)
 - [Keyboard Shortcuts & Commands](#keyboard-shortcuts--commands)
 - [Data & Privacy](#data--privacy)
+- [Security Notes](#security-notes)
 - [Troubleshooting](#troubleshooting)
 - [Development & Testing](#development--testing)
+- [Project Layout](#project-layout)
+- [Contributing](#contributing)
 - [Release Notes](#release-notes)
 - [License](#license)
 
@@ -45,14 +48,14 @@
 
 ## Quick Start
 
-CODEZY runs from source on **Windows** (primary), **macOS**, and **Linux**.
+CODEZY runs from source on **Windows** (primary), **macOS**, and **Linux**. Prebuilt installers can be built with `npm run dist` (see [Building installers](#building-installers)).
 
 ### 1. Install Prerequisites
 * **Node.js (LTS):** Download from [nodejs.org](https://nodejs.org) and verify with `node -v`.
-* **Ollama (for local models):** Download from [://ollama.com](https://://ollama.com) or install via CLI:
+* **Ollama (for local models):** Download from [ollama.com](https://ollama.com) or install via CLI:
   * **Windows:** `winget install Ollama.Ollama`
   * **macOS:** `brew install --cask ollama`
-  * **Linux:** `curl -fsSL https://ollama.com | sh`
+  * **Linux:** `curl -fsSL https://ollama.com/install.sh | sh`
 
 *(Skip Ollama if you plan to use cloud APIs exclusively.)*
 
@@ -66,7 +69,7 @@ ollama pull qwen2.5-coder:7b
 ### 3. Build & Launch CODEZY
 
 ```bash
-git clone https://github.com
+git clone https://github.com/jaunchun/Codezy.git
 cd Codezy
 
 npm install        # Installs dependencies and Electron
@@ -81,6 +84,16 @@ On launch, the 3-step welcome wizard checks your local Ollama status:
 1. Click **Start with local Ollama** if detected, or click **Continue** to configure a cloud provider.
 2. Re-run the wizard anytime via **Settings (`Ctrl+,`) → Run setup**.
 
+### Building installers
+
+```bash
+npm run dist         # Windows
+npm run dist:mac     # macOS
+npm run dist:linux   # Linux
+```
+
+Installers are written by `electron-builder` (configured in `electron-builder.yml`).
+
 ---
 
 ## Core Workflows
@@ -94,7 +107,9 @@ On launch, the 3-step welcome wizard checks your local Ollama status:
 
 ## Terminal Companion (CLI)
 
-[`codezy-cli`](https://github.com) brings the exact same agent, settings, and session history to your terminal with zero Electron overhead (or launch it directly from the desktop app via **Open terminal interface**).
+`codezy-cli` brings the exact same agent, settings, and session history to your terminal with zero Electron overhead (or launch it directly from the desktop app via **Open terminal interface**).
+
+<!-- TODO: link the codezy-cli source repository / npm page here -->
 
 ```bash
 npm i -g codezy-cli
@@ -145,6 +160,20 @@ All prompts, chat histories, and backups stay on your machine unless you explici
 
 ---
 
+## Security Notes
+
+CODEZY's agent can read and write files and run shell commands on your machine, so treat it like any tool with that power.
+
+* **Start in Plan or Build mode.** Plan is read-only, and Build asks you to approve every diff. Use **Auto** only in folders you can restore (for example, a clean git working tree).
+* **Review `run_command` requests** before approving them, especially with untrusted prompts or models.
+* **Only link folders you trust** with `/add-dir`, and only add MCP servers you trust. Each MCP server runs as a local process.
+* **Cloud providers receive your prompts.** API keys are stored in `~/.codezy/settings.json`, so don't commit or share that file.
+* **Undo is available.** Use `/undo` or `/history` to revert batches of edits.
+
+Found a vulnerability? Please open a private security advisory on the GitHub repository instead of a public issue.
+
+---
+
 ## Troubleshooting
 
 | Symptom | Resolution |
@@ -183,6 +212,32 @@ foreach ($n in 1..52) {
 
 ---
 
+## Project Layout
+
+| Path | Purpose |
+| --- | --- |
+| `src/main/` | Electron main process: IPC, Ollama and provider clients, file/edit tools, git, MCP, updater, storage |
+| `src/preload/` | Preload bridge between main and renderer |
+| `src/renderer/` | React UI (Zustand state, react-markdown, highlight.js) |
+| `src/shared/` | Types and helpers shared across processes |
+| `content/`, `design/` | Bundled content and design assets |
+| `docs/` | Offline Field Manual (`docs/index.html`) |
+| `electron-builder.yml` | Installer packaging config |
+| `launch.bat` / `launch.sh` | Convenience launchers |
+
+---
+
+## Contributing
+
+Issues and pull requests are welcome.
+
+1. Fork the repo and create a branch from the default branch.
+2. Run `npm run typecheck` and `npm run build` before opening a PR.
+3. Run the regression suite for any change touching the agent, edits, or file tools.
+4. Keep PRs focused, and update this README when behavior or commands change.
+
+---
+
 ## Release Notes
 
 ### What's New in 3.2.0
@@ -190,8 +245,11 @@ foreach ($n in 1..52) {
 * **Unified CLI REPL:** `codezy` now launches directly into the interactive agent REPL with four switchable modes (`chat`, `agent`, `plan`, `auto`), a project-focused home banner, and a `nanospinner` live phase indicator.
 * **Interactive CLI `/settings`:** Numbered rows let you toggle themes, models, modes, and approvals directly in the terminal while staying read-only when piped.
 * **Bundled Desktop Terminal:** Clicking **Open terminal interface** now launches the bundled `index.mjs` REPL out of the box without requiring a global `npm` install.
-* i just wanted to make a commit from my other account ;) 
 
-<details>
-<summary><strong>View Previous Releases (3.1.7 – 2.3.0)</strong></summary>
+Earlier releases (3.1.7 – 2.3.0) are listed on the repository's Releases and tags pages.
 
+---
+
+## License
+
+Released under the [MIT License](LICENSE).
